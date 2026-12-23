@@ -23,13 +23,28 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Make gradlew executable & Build
+      - name: Generate debug keystore if missing
         run: |
           GRADLEW=$(find . -name "gradlew" | head -n 1)
           if [ -z "$GRADLEW" ]; then
             echo "ERROR: gradlew not found"
             exit 1
           fi
+          PROJECT_DIR=$(dirname "$GRADLEW")
+          if [ ! -f "$PROJECT_DIR/debug.keystore" ]; then
+            keytool -genkeypair \
+              -keystore "$PROJECT_DIR/debug.keystore" \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -dname "CN=Android Debug,O=Android,C=US" \
+              -keyalg RSA \
+              -validity 10000
+          fi
+
+      - name: Make gradlew executable & Build
+        run: |
+          GRADLEW=$(find . -name "gradlew" | head -n 1)
           chmod +x "$GRADLEW"
           cd "$(dirname "$GRADLEW")"
           ./gradlew assembleDebug --no-daemon
